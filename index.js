@@ -1,4 +1,5 @@
 require("dotenv").config();
+const http = require("http");
 const {
   Client,
   GatewayIntentBits,
@@ -11,6 +12,7 @@ const { panelEmbed, panelRows } = require("./panel");
 const TOKEN = process.env.DISCORD_TOKEN;
 const SCRIPT_URL = process.env.SCRIPT_URL || "Script not configured.";
 const PANEL_CHANNEL_ID = process.env.PANEL_CHANNEL_ID;
+const PORT = process.env.PORT || 10000;
 
 if (!TOKEN) {
   console.error("Missing DISCORD_TOKEN");
@@ -58,6 +60,13 @@ client.on("interactionCreate", async (interaction) => {
       await interaction.reply({ content: "Something broke.", ephemeral: true }).catch(() => null);
     }
   }
+});
+
+http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "text/plain" });
+  res.end("ok");
+}).listen(PORT, () => {
+  console.log("listening on", PORT);
 });
 
 client.login(TOKEN);
