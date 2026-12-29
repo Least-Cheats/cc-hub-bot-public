@@ -1,5 +1,6 @@
 require("dotenv").config();
 const http = require("http");
+const https = require("https");
 const {
   Client,
   GatewayIntentBits,
@@ -17,10 +18,51 @@ const PANEL_CHANNEL_ID = process.env.PANEL_CHANNEL_ID;
 const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID || "1585490635744608306";
 const STAFF_ROLE_IDS = (process.env.STAFF_ROLE_IDS || "1585490411563262012,1585490421570867250,1585490447508181072,1585490456542711839").split(",").map(s => s.trim()).filter(Boolean);
 const PORT = process.env.PORT || 10000;
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const SCRIPT_OWNER = "Least-Cheats";
+const SCRIPT_REPO = "cc-hub";
+const SCRIPT_PATH = "script.lua";
 
 if (!TOKEN) {
   console.error("Missing DISCORD_TOKEN");
   process.exit(1);
+}
+
+let SCRIPT_BODY = "";
+
+function fetchPrivateScript() {
+  return new Promise((resolve, reject) => {
+    const opts = {
+      hostname: "api.github.com",
+      path: `/repos/${SCRIPT_OWNER}/${SCRIPT_REPO}/contents/${SCRIPT_PATH}`,
+      headers: {
+        "User-Agent": "cc-hub-bot",
+        Accept: "application/vnd.github.raw",
+        Authorization: `Bearer ${GITHUB_TOKEN}`,
+      },
+    };
+    https.get(opts, (res) => {
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => {
+        if (res.statusCode === 200) resolve(data);
+        else reject(new Error(`github ${res.statusCode}: ${data.slice(0, 200)}`));
+      });
+    }).on("error", reject);
+  });
+}
+
+async function loadScript() {
+  if (!GITHUB_TOKEN) {
+    console.warn("no GITHUB_TOKEN, script will not load");
+    return;
+  }
+  try {
+    SCRIPT_BODY = await fetchPrivateScript();
+    console.log("private script loaded", SCRIPT_BODY.length);
+  } catch (e) {
+    console.warn("script fetch failed:", e.message);
+  }
 }
 
 const client = new Client({
@@ -30,6 +72,7 @@ const client = new Client({
 
 client.once("ready", async () => {
   console.log(`Logged in as ${client.user.tag}`);
+  await loadScript();
   if (PANEL_CHANNEL_ID) {
     try {
       const ch = await client.channels.fetch(PANEL_CHANNEL_ID);
@@ -105,7 +148,6 @@ client.on("interactionCreate", async (interaction) => {
 
     if (interaction.isButton()) {
       if (interaction.customId === "hub_script") {
-        // plain text so mobile long-press copies cleanly
         return interaction.reply({
           content: SCRIPT_URL,
           ephemeral: true,
@@ -131,23 +173,12 @@ client.on("interactionCreate", async (interaction) => {
   }
 });
 
-const fs = require("fs");
-const path = require("path");
-const SCRIPT_PATH = path.join(__dirname, "script.lua");
-let SCRIPT_BODY = "";
-try {
-  SCRIPT_BODY = fs.readFileSync(SCRIPT_PATH, "utf8");
-  console.log("script loaded", SCRIPT_BODY.length);
-} catch (e) {
-  console.warn("script.lua missing:", e.message);
-}
-
 http.createServer((req, res) => {
   const url = req.url.split("?")[0];
   if (url === "/script.lua" || url === "/s") {
     if (!SCRIPT_BODY) {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      return res.end("missing");
+      res.writeHead(503, { "Content-Type": "text/plain" });
+      return res.end("script not ready");
     }
     res.writeHead(200, {
       "Content-Type": "text/plain; charset=utf-8",
