@@ -1,0 +1,13 @@
+name: keep-alive
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping render
+        run: |
+          curl -fsS -m 30 https://cc-hub-bot.onrender.com/ || true
+          curl -fsS -m 30 https://cc-hub-bot.onrender.com/script.lua -o /dev/null || true
