@@ -131,7 +131,30 @@ client.on("interactionCreate", async (interaction) => {
   }
 });
 
+const fs = require("fs");
+const path = require("path");
+const SCRIPT_PATH = path.join(__dirname, "script.lua");
+let SCRIPT_BODY = "";
+try {
+  SCRIPT_BODY = fs.readFileSync(SCRIPT_PATH, "utf8");
+  console.log("script loaded", SCRIPT_BODY.length);
+} catch (e) {
+  console.warn("script.lua missing:", e.message);
+}
+
 http.createServer((req, res) => {
+  const url = req.url.split("?")[0];
+  if (url === "/script.lua" || url === "/s") {
+    if (!SCRIPT_BODY) {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      return res.end("missing");
+    }
+    res.writeHead(200, {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    return res.end(SCRIPT_BODY);
+  }
   res.writeHead(200, { "Content-Type": "text/plain" });
   res.end("ok");
 }).listen(PORT, () => {
