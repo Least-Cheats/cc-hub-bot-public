@@ -192,4 +192,8 @@ http.createServer((req, res) => {
   console.log("listening on", PORT);
 });
 
-client.login(TOKEN);
+client.login(TOKEN).then(() => {
+  console.log("discord login promise resolved");
+}).catch((err) => {
+  console.error("discord login failed:", err);
+});
