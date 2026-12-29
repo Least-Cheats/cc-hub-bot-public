@@ -105,8 +105,9 @@ client.on("interactionCreate", async (interaction) => {
 
     if (interaction.isButton()) {
       if (interaction.customId === "hub_script") {
+        // plain text so mobile long-press copies cleanly
         return interaction.reply({
-          content: "```lua\n" + SCRIPT_URL + "\n```",
+          content: "**Long press the line below to copy**\n\n" + SCRIPT_URL,
           ephemeral: true,
         });
       }
