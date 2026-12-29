@@ -16,6 +16,11 @@ const commands = [
     .setDescription("Post the Get Script panel")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .toJSON(),
+  new SlashCommandBuilder()
+    .setName("ticketpanel")
+    .setDescription("Post the ticket panel")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .toJSON(),
 ];
 
 const rest = new REST({ version: "10" }).setToken(TOKEN);
